@@ -29,13 +29,27 @@ class Puzzle:
         return inv % 2 == 0
 
     def get_neighbors(self):
-        raise NotImplementedError
+        neighbors = []
+        blank = self.blank_pos()
+        col = blank % 3
+        for delta, _, constraint in self._MOVES:
+            if constraint and not constraint(col):
+                continue
+            target = blank + delta
+            if not (0 <= target <= 8):
+                continue
+            lst = list(self.state)
+            lst[blank], lst[target] = lst[target], lst[blank]
+            neighbors.append(Puzzle(lst))
+        return neighbors
 
     def __eq__(self, other):
-        raise NotImplementedError
+        if not isinstance(other, Puzzle):
+            return NotImplemented
+        return self.state == other.state
 
     def __hash__(self):
-        raise NotImplementedError
+        return hash(self.state)
 
     def __repr__(self):
         row = lambda i: self.state[i*3:(i+1)*3]

@@ -6,10 +6,15 @@ Ordem de precisão (menor → maior):
   h_non_admissible pode superar o custo real (não admissível)
 """
 
+_GOAL = (1, 2, 3, 4, 5, 6, 7, 8, 0)
+
+# Posição goal de cada peça: _GOAL_POS[k] = (row, col) da peça k
+_GOAL_POS = {tile: (i // 3, i % 3) for i, tile in enumerate(_GOAL)}
+
 
 def h_zero(puzzle):
     """Custo Uniforme: nenhuma heurística (equivale a Dijkstra)."""
-    raise NotImplementedError
+    return 0
 
 
 def h_misplaced(puzzle):
@@ -18,7 +23,10 @@ def h_misplaced(puzzle):
     O espaço vazio (0) não é contado.
     Admissível porque cada peça fora do lugar precisa de ao menos 1 movimento.
     """
-    raise NotImplementedError
+    return sum(
+        1 for i, tile in enumerate(puzzle.state)
+        if tile != 0 and tile != _GOAL[i]
+    )
 
 
 def h_manhattan(puzzle):
@@ -28,13 +36,20 @@ def h_manhattan(puzzle):
     O espaço vazio (0) não é contado.
     Admissível porque cada peça precisa de ao menos tantos movimentos quanto sua distância.
     """
-    raise NotImplementedError
+    total = 0
+    for i, tile in enumerate(puzzle.state):
+        if tile == 0:
+            continue
+        gr, gc = _GOAL_POS[tile]
+        cr, cc = i // 3, i % 3
+        total += abs(cr - gr) + abs(cc - gc)
+    return total
 
 
 def h_non_admissible(puzzle):
     """
     Heurística NÃO admissível: superestima o custo real.
-    Estratégia: misplaced * fator > 1 para estados não-goal.
+    Estratégia: misplaced * 3 — claramente acima do custo real em estados não-triviais.
     Pode levar a soluções sub-ótimas, mas expande menos nós.
     """
-    raise NotImplementedError
+    return h_misplaced(puzzle) * 3
