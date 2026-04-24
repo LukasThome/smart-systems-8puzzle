@@ -3,34 +3,34 @@ Trabalho Prático 1 — Métodos de Busca (8-puzzle)
 Disciplina: Sistemas Inteligentes — UFSC
 
 Uso:
-  python main.py <estado_inicial> <algoritmo>
+  python3 main.py <estado_inicial> <algoritmo>
 
   estado_inicial : 9 números separados por espaço (0 = espaço vazio)
   algoritmo      : 1=CustoUniforme  2=A*NãoAdmissível
-                   3=A*Misplaced    4=A*Manhattan
+                   3=A*ForaDoLugar  4=A*Manhattan
 
 Exemplo:
-  python main.py "1 2 3 4 5 6 0 7 8" 4
+  python3 main.py "1 2 3 4 5 6 0 7 8" 4
 """
 
 import sys
 from puzzle import Puzzle
-from heuristics import h_zero, h_non_admissible, h_misplaced, h_manhattan
-from search import astar
-from output import save_results
+from heuristics import h_zero, h_nao_admissivel, h_fora_do_lugar, h_manhattan
+from search import a_estrela
+from output import salvar_resultado
 
-HEURISTICS = {
+HEURISTICAS = {
     1: ("Custo Uniforme",      h_zero),
-    2: ("A* Não Admissível",   h_non_admissible),
-    3: ("A* Misplaced",        h_misplaced),
+    2: ("A* Não Admissível",   h_nao_admissivel),
+    3: ("A* Fora do Lugar",    h_fora_do_lugar),
     4: ("A* Manhattan",        h_manhattan),
 }
 
 
-def print_board(puzzle):
+def imprimir_tabuleiro(puzzle):
     for i in range(3):
-        row = puzzle.state[i*3:(i+1)*3]
-        print(" ".join(str(t) if t != 0 else "_" for t in row))
+        linha = puzzle.estado[i*3:(i+1)*3]
+        print(" ".join(str(t) if t != 0 else "_" for t in linha))
 
 
 def main():
@@ -38,38 +38,38 @@ def main():
         print(__doc__)
         sys.exit(1)
 
-    board = list(map(int, sys.argv[1].split()))
-    algo  = int(sys.argv[2])
+    tabuleiro = list(map(int, sys.argv[1].split()))
+    num_algoritmo = int(sys.argv[2])
 
-    if len(board) != 9 or algo not in HEURISTICS:
+    if len(tabuleiro) != 9 or num_algoritmo not in HEURISTICAS:
         print("Entrada inválida.")
         sys.exit(1)
 
-    start = Puzzle(board)
-    name, heuristic = HEURISTICS[algo]
+    inicio = Puzzle(tabuleiro)
+    nome, heuristica = HEURISTICAS[num_algoritmo]
 
-    print(f"\nAlgoritmo : {name}")
+    print(f"\nAlgoritmo : {nome}")
     print("Estado inicial:")
-    print_board(start)
+    imprimir_tabuleiro(inicio)
 
-    result = astar(start, heuristic)
+    resultado = a_estrela(inicio, heuristica)
 
-    if result is None:
+    if resultado is None:
         print("\nEstado insolúvel.")
         sys.exit(0)
 
-    print(f"\nCaminho ({result['path_length']} movimentos):")
-    print_board(start)
-    for step in result["path"]:
+    print(f"\nCaminho ({resultado['tamanho_caminho']} movimentos):")
+    imprimir_tabuleiro(inicio)
+    for passo in resultado["caminho"]:
         print("  ↓")
-        print_board(step)
+        imprimir_tabuleiro(passo)
 
-    print(f"\nNós visitados    : {result['visited_count']}")
-    print(f"Tamanho do caminho: {result['path_length']}")
-    print(f"Tempo de execução : {result['exec_time']:.4f}s")
-    print(f"Máx. fronteira   : {result['max_frontier_size']}")
+    print(f"\nNós visitados    : {resultado['total_visitados']}")
+    print(f"Tamanho do caminho: {resultado['tamanho_caminho']}")
+    print(f"Tempo de execução : {resultado['tempo_execucao']:.4f}s")
+    print(f"Máx. fronteira   : {resultado['max_fronteira']}")
 
-    save_results(result.get("frontier", []), result.get("visited", []), "resultado.json")
+    salvar_resultado(resultado.get("fronteira", []), resultado.get("visitados", []), "resultado.json")
     print("\nResultado salvo em resultado.json")
 
 

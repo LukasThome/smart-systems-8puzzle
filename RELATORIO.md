@@ -43,13 +43,13 @@ A classe `Puzzle` encapsula o estado do tabuleiro como uma **tupla imutável de 
 
 | Método | Papel no A* |
 |--------|------------|
-| `blank_pos()` | localiza o espaço vazio para gerar movimentos |
-| `is_goal()` | condição de parada do A* |
-| `is_solvable()` | evita rodar a busca em estados impossíveis |
-| `get_neighbors()` | **expande um nó** — gera os estados filhos |
-| `__eq__` / `__hash__` | permite usar `Puzzle` em `set` (closed_set) e como chave de dict |
+| `pos_vazio()` | localiza o espaço vazio para gerar movimentos |
+| `eh_objetivo()` | condição de parada do A* |
+| `eh_soluvel()` | evita rodar a busca em estados impossíveis |
+| `vizinhos()` | **expande um nó** — gera os estados filhos |
+| `__eq__` / `__hash__` | permite usar `Puzzle` em `set` (fechados) e como chave de dict |
 
-**`get_neighbors()` — como funciona:**
+**`vizinhos()` — como funciona:**
 
 Para cada um dos 4 movimentos possíveis (UP, DOWN, LEFT, RIGHT), o método verifica se o movimento é válido (não sai das bordas) e retorna um novo `Puzzle` com as posições do espaço vazio e da peça adjacente trocadas.
 
@@ -61,7 +61,7 @@ LEFT  → blank - 1  (válido se blank % 3 != 0, ou seja, não está na coluna 0
 RIGHT → blank + 1  (válido se blank % 3 != 2, ou seja, não está na coluna 2)
 ```
 
-**`is_solvable()` — paridade das inversões:**
+**`eh_soluvel()` — paridade das inversões:**
 
 Uma **inversão** ocorre quando uma peça de valor maior aparece antes de uma peça de valor menor na leitura linear do tabuleiro. Se o número de inversões for par, o estado é solúvel; se for ímpar, é insolúvel. O espaço vazio não é contado.
 
@@ -79,7 +79,7 @@ Sem heurística. O A* vira Dijkstra: explora em camadas de custo crescente. Gara
 
 ---
 
-#### `h_misplaced` — Peças Fora do Lugar
+#### `h_fora_do_lugar` — Peças Fora do Lugar
 ```python
 sum(1 for i, tile in enumerate(puzzle.state)
     if tile != 0 and tile != GOAL[i])
@@ -99,7 +99,7 @@ Para cada peça, calcula a distância entre sua posição atual e sua posição 
 
 **É admissível** porque cada movimento desloca uma peça exatamente 1 casa — a distância de Manhattan é o mínimo de movimentos que aquela peça precisaria se estivesse sozinha no tabuleiro.
 
-**Domina `h_misplaced`**: `h_manhattan(n) ≥ h_misplaced(n)` sempre — é mais precisa e expande menos nós.
+**Domina `h_fora_do_lugar`**: `h_manhattan(n) ≥ h_fora_do_lugar(n)` sempre — é mais precisa e expande menos nós.
 
 **Exemplo de cálculo:**
 
@@ -119,11 +119,11 @@ tile 8: posição atual (2,2) → goal (2,1) → distância = 1
 
 ---
 
-#### `h_non_admissible` — Não Admissível
+#### `h_nao_admissivel` — Não Admissível
 ```python
-return h_misplaced(puzzle) * 3
+return h_fora_do_lugar(puzzle) * 3
 ```
-Multiplica `h_misplaced` por 3, **superestimando** o custo real. Em muitos casos o custo real é menor que este valor, violando a admissibilidade. Isso pode levar o A* a retornar soluções sub-ótimas, mas a busca tende a ser mais rápida em estados difíceis porque guia o algoritmo agressivamente em direção ao goal.
+Multiplica `h_fora_do_lugar` por 3, **superestimando** o custo real. Em muitos casos o custo real é menor que este valor, violando a admissibilidade. Isso pode levar o A* a retornar soluções sub-ótimas, mas a busca tende a ser mais rápida em estados difíceis porque guia o algoritmo agressivamente em direção ao goal.
 
 ---
 
@@ -133,36 +133,36 @@ Multiplica `h_misplaced` por 3, **superestimando** o custo real. Em muitos casos
 
 | Estrutura | Tipo Python | Papel |
 |-----------|------------|-------|
-| `open_list` | `heapq` (min-heap) | Fronteira: estados a explorar, ordenados por `f = g + h` |
-| `closed_set` | `set` de `Puzzle` | Estados já expandidos — evita reprocessar |
+| `lista_abertos` | `heapq` (min-heap) | Fronteira: estados a explorar, ordenados por `f = g + h` |
+| `fechados` | `set` de `Puzzle` | Estados já expandidos — evita reprocessar |
 
 #### Fluxo do algoritmo
 
 ```
 1. Verificar is_solvable() → se não, retornar None imediatamente
 
-2. Inserir estado inicial na open_list com f = h(start), g = 0
+2. Inserir estado inicial na lista_abertos com f = h(start), g = 0
 
 3. Repetir:
-   a. Extrair o nó com menor f da open_list
-   b. Se já está no closed_set → ignorar (chegou por caminho mais longo)
-   c. Adicionar ao closed_set
+   a. Extrair o nó com menor f da lista_abertos
+   b. Se já está no fechados → ignorar (chegou por caminho mais longo)
+   c. Adicionar ao fechados
    d. Se é o goal → retornar caminho e estatísticas
    e. Para cada vizinho não visitado:
         - Calcular g_novo = g_atual + 1
         - Calcular f_novo = g_novo + h(vizinho)
-        - Inserir na open_list com o caminho acumulado
+        - Inserir na lista_abertos com o caminho acumulado
 
-4. Se open_list esvaziar → sem solução (não deve ocorrer se is_solvable() = True)
+4. Se lista_abertos esvaziar → sem solução (não deve ocorrer se is_solvable() = True)
 ```
 
 #### Gerenciamento da fronteira — verificações antes de inserir
 
-Antes de inserir um estado na `open_list`, o algoritmo verifica:
+Antes de inserir um estado na `lista_abertos`, o algoritmo verifica:
 
-1. **`if neighbor in closed_set`** — se o vizinho já foi expandido, não faz sentido inseri-lo novamente (já encontramos o caminho ótimo até ele).
+1. **`if neighbor in fechados`** — se o vizinho já foi expandido, não faz sentido inseri-lo novamente (já encontramos o caminho ótimo até ele).
 
-2. **`if current in closed_set` (após extrair)** — o heap pode conter entradas duplicadas de um mesmo estado com custos diferentes. Ao extrair, descartamos se já foi processado. Isso substitui a atualização de custo no heap (que o `heapq` do Python não suporta nativamente) de forma simples e correta.
+2. **`if current in fechados` (após extrair)** — o heap pode conter entradas duplicadas de um mesmo estado com custos diferentes. Ao extrair, descartamos se já foi processado. Isso substitui a atualização de custo no heap (que o `heapq` do Python não suporta nativamente) de forma simples e correta.
 
 #### Por que usar `heapq`?
 
@@ -176,7 +176,7 @@ Quando dois nós têm o mesmo `f`, o heap precisa de um critério de desempate. 
 
 ### `output.py` — Exportação de Resultados
 
-Salva a fronteira (`open_list` no término) e os visitados (`closed_set`) em arquivo. Detecta o formato pelo sufixo:
+Salva a fronteira (`lista_abertos` no término) e os visitados (`fechados`) em arquivo. Detecta o formato pelo sufixo:
 
 - `.json` → lista de estados como arrays de 9 inteiros
 - qualquer outro → texto legível com o tabuleiro desenhado
@@ -198,13 +198,13 @@ Uma heurística é **admissível** se nunca superestima o custo real. O A* com h
 | Heurística | Admissível | Razão |
 |------------|-----------|-------|
 | `h_zero` | — (trivialmente) | sempre 0 ≤ custo real |
-| `h_misplaced` | Sim | cada peça fora do lugar precisa de ≥ 1 movimento |
+| `h_fora_do_lugar` | Sim | cada peça fora do lugar precisa de ≥ 1 movimento |
 | `h_manhattan` | Sim | distância mínima sem considerar bloqueios |
-| `h_non_admissible` | **Não** | misplaced × 3 pode superar o custo real |
+| `h_nao_admissivel` | **Não** | misplaced × 3 pode superar o custo real |
 
 ### Dominância
 
-`h_manhattan` domina `h_misplaced`: `h_manhattan(n) ≥ h_misplaced(n)` para todo estado `n`. Isso significa que Manhattan é mais informada e o A* com ela expande **menos nós**.
+`h_manhattan` domina `h_fora_do_lugar`: `h_manhattan(n) ≥ h_fora_do_lugar(n)` para todo estado `n`. Isso significa que Manhattan é mais informada e o A* com ela expande **menos nós**.
 
 ### Comparação de desempenho
 

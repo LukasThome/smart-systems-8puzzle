@@ -1,56 +1,56 @@
 class Puzzle:
-    GOAL_STATE = (1, 2, 3, 4, 5, 6, 7, 8, 0)
+    OBJETIVO = (1, 2, 3, 4, 5, 6, 7, 8, 0)
 
-    # Movimentos possíveis: (delta_index, nome, restrição de coluna)
-    # UP=-3, DOWN=+3, LEFT=-1 (col!=0), RIGHT=+1 (col!=2)
-    _MOVES = [
-        (-3, "UP",    None),
-        (+3, "DOWN",  None),
-        (-1, "LEFT",  lambda col: col != 0),
-        (+1, "RIGHT", lambda col: col != 2),
+    # Movimentos possíveis: (delta_indice, nome, restricao_de_coluna)
+    # CIMA=-3, BAIXO=+3, ESQUERDA=-1 (col!=0), DIREITA=+1 (col!=2)
+    _MOVIMENTOS = [
+        (-3, "CIMA",      None),
+        (+3, "BAIXO",     None),
+        (-1, "ESQUERDA",  lambda coluna: coluna != 0),
+        (+1, "DIREITA",   lambda coluna: coluna != 2),
     ]
 
-    def __init__(self, board):
-        self.state = tuple(board)
+    def __init__(self, tabuleiro):
+        self.estado = tuple(tabuleiro)
 
-    def blank_pos(self):
-        return self.state.index(0)
+    def pos_vazio(self):
+        return self.estado.index(0)
 
-    def is_goal(self):
-        return self.state == self.GOAL_STATE
+    def eh_objetivo(self):
+        return self.estado == self.OBJETIVO
 
-    def is_solvable(self):
-        tiles = [x for x in self.state if x != 0]
-        inv = sum(
-            1 for i in range(len(tiles))
-            for j in range(i + 1, len(tiles))
-            if tiles[i] > tiles[j]
+    def eh_soluvel(self):
+        pecas = [x for x in self.estado if x != 0]
+        inversoes = sum(
+            1 for i in range(len(pecas))
+            for j in range(i + 1, len(pecas))
+            if pecas[i] > pecas[j]
         )
-        return inv % 2 == 0
+        return inversoes % 2 == 0
 
-    def get_neighbors(self):
-        neighbors = []
-        blank = self.blank_pos()
-        col = blank % 3
-        for delta, _, constraint in self._MOVES:
-            if constraint and not constraint(col):
+    def vizinhos(self):
+        resultado = []
+        vazio = self.pos_vazio()
+        coluna = vazio % 3
+        for delta, _, restricao in self._MOVIMENTOS:
+            if restricao and not restricao(coluna):
                 continue
-            target = blank + delta
-            if not (0 <= target <= 8):
+            alvo = vazio + delta
+            if not (0 <= alvo <= 8):
                 continue
-            lst = list(self.state)
-            lst[blank], lst[target] = lst[target], lst[blank]
-            neighbors.append(Puzzle(lst))
-        return neighbors
+            lista = list(self.estado)
+            lista[vazio], lista[alvo] = lista[alvo], lista[vazio]
+            resultado.append(Puzzle(lista))
+        return resultado
 
-    def __eq__(self, other):
-        if not isinstance(other, Puzzle):
+    def __eq__(self, outro):
+        if not isinstance(outro, Puzzle):
             return NotImplemented
-        return self.state == other.state
+        return self.estado == outro.estado
 
     def __hash__(self):
-        return hash(self.state)
+        return hash(self.estado)
 
     def __repr__(self):
-        row = lambda i: self.state[i*3:(i+1)*3]
-        return "\n".join(str(list(row(i))) for i in range(3))
+        linha = lambda i: self.estado[i*3:(i+1)*3]
+        return "\n".join(str(list(linha(i))) for i in range(3))

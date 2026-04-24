@@ -5,68 +5,71 @@ Recebe um estado inicial (Puzzle) e uma função heurística h(puzzle) -> int.
 Retorna um dicionário com resultados e estatísticas, ou None se insolúvel.
 
 Estruturas de dados:
-  - open_list  : min-heap de (f, g, id_único, puzzle, caminho_até_aqui)
-  - closed_set : conjunto de estados já expandidos
+  - lista_abertos : min-heap de (f, g, contador, puzzle, caminho_ate_aqui)
+  - fechados      : conjunto de estados já expandidos
 """
 
 import heapq
 import time
 
 
-def astar(start, heuristic):
+def a_estrela(inicio, heuristica):
     """
-    Executa A* a partir de `start` usando `heuristic`.
+    Executa A* a partir de `inicio` usando `heuristica`.
 
     Retorna dict com:
-      path             : lista de Puzzles do 1º movimento até o goal
-      path_length      : número de movimentos
-      visited_count    : total de nós expandidos (saídos da fronteira)
-      max_frontier_size: maior tamanho da open_list durante a busca
-      exec_time        : tempo em segundos (float)
+      caminho          : lista de Puzzles do 1º movimento até o objetivo
+      tamanho_caminho  : número de movimentos
+      total_visitados  : total de nós expandidos (saídos da fronteira)
+      max_fronteira    : maior tamanho da lista_abertos durante a busca
+      tempo_execucao   : tempo em segundos (float)
 
     Retorna None se o estado inicial for insolúvel.
     """
-    if not start.is_solvable():
+    if not inicio.eh_soluvel():
         return None
 
-    t0 = time.time()
+    tempo_inicio = time.time()
 
-    # Cada entrada: (f, g, tie_breaker, puzzle, path)
-    # tie_breaker garante ordem estável quando f e g empatam
-    counter = 0
-    h0 = heuristic(start)
-    open_list = [(h0, 0, counter, start, [])]
-    closed_set = set()
-    max_frontier = 1
+    # Cada entrada: (f, g, contador, puzzle, caminho)
+    # contador garante ordem estável quando f e g empatam
+    contador = 0
+    h_inicial = heuristica(inicio)
+    lista_abertos = [(h_inicial, 0, contador, inicio, [])]
+    fechados = set()
+    max_fronteira = 1
 
-    while open_list:
-        f, g, _, current, path = heapq.heappop(open_list)
+    while lista_abertos:
+        f, g, _, atual, caminho = heapq.heappop(lista_abertos)
 
-        if current in closed_set:
+        if atual in fechados:
             continue
 
-        closed_set.add(current)
+        fechados.add(atual)
 
-        if current.is_goal():
+        if atual.eh_objetivo():
             return {
-                "path":              path,
-                "path_length":       len(path),
-                "visited_count":     len(closed_set),
-                "max_frontier_size": max_frontier,
-                "exec_time":         time.time() - t0,
-                "frontier":          [node for _, _, _, node, _ in open_list],
-                "visited":           list(closed_set),
+                "caminho":         caminho,
+                "tamanho_caminho": len(caminho),
+                "total_visitados": len(fechados),
+                "max_fronteira":   max_fronteira,
+                "tempo_execucao":  time.time() - tempo_inicio,
+                "fronteira":       [no for _, _, _, no, _ in lista_abertos],
+                "visitados":       list(fechados),
             }
 
-        for neighbor in current.get_neighbors():
-            if neighbor in closed_set:
+        for vizinho in atual.vizinhos():
+            if vizinho in fechados:
                 continue
-            new_g = g + 1
-            new_f = new_g + heuristic(neighbor)
-            counter += 1
-            heapq.heappush(open_list, (new_f, new_g, counter, neighbor, path + [neighbor]))
+            novo_g = g + 1
+            novo_f = novo_g + heuristica(vizinho)
+            contador += 1
+            heapq.heappush(
+                lista_abertos,
+                (novo_f, novo_g, contador, vizinho, caminho + [vizinho])
+            )
 
-        if len(open_list) > max_frontier:
-            max_frontier = len(open_list)
+        if len(lista_abertos) > max_fronteira:
+            max_fronteira = len(lista_abertos)
 
     return None  # fronteira esgotada sem solução

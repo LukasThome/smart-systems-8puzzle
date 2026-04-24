@@ -1,7 +1,7 @@
 """
 Exporta a fronteira e os visitados ao término da busca.
 
-Detecta o formato pelo sufixo do filepath:
+Detecta o formato pelo sufixo do caminho_arquivo:
   .json -> JSON
   qualquer outro -> TXT legível
 """
@@ -9,43 +9,43 @@ Detecta o formato pelo sufixo do filepath:
 import json
 
 
-def save_results(frontier, visited, filepath):
+def salvar_resultado(fronteira, visitados, caminho_arquivo):
     """
-    frontier : lista de Puzzle (open_list no término)
-    visited  : lista de Puzzle (closed_set no término)
-    filepath : caminho do arquivo de saída (.json ou .txt)
+    fronteira       : lista de Puzzle (lista_abertos no término)
+    visitados       : lista de Puzzle (fechados no término)
+    caminho_arquivo : caminho do arquivo de saída (.json ou .txt)
     """
-    if filepath.endswith(".json"):
-        _save_json(frontier, visited, filepath)
+    if caminho_arquivo.endswith(".json"):
+        _salvar_json(fronteira, visitados, caminho_arquivo)
     else:
-        _save_txt(frontier, visited, filepath)
+        _salvar_txt(fronteira, visitados, caminho_arquivo)
 
 
-def _save_json(frontier, visited, filepath):
-    data = {
-        "frontier": [list(p.state) for p in frontier],
-        "visited":  [list(p.state) for p in visited],
+def _salvar_json(fronteira, visitados, caminho_arquivo):
+    dados = {
+        "fronteira": [list(p.estado) for p in fronteira],
+        "visitados": [list(p.estado) for p in visitados],
     }
-    with open(filepath, "w") as f:
-        json.dump(data, f, indent=2)
+    with open(caminho_arquivo, "w") as arquivo:
+        json.dump(dados, arquivo, indent=2)
 
 
-def _save_txt(frontier, visited, filepath):
-    def fmt(puzzles):
-        if not puzzles:
+def _salvar_txt(fronteira, visitados, caminho_arquivo):
+    def formatar(estados):
+        if not estados:
             return "  (vazio)\n"
-        lines = ""
-        for p in puzzles:
-            row = lambda i: p.state[i*3:(i+1)*3]
-            lines += "\n".join(
-                "  " + " ".join(str(t) if t != 0 else "_" for t in row(i))
+        linhas = ""
+        for p in estados:
+            linha = lambda i: p.estado[i*3:(i+1)*3]
+            linhas += "\n".join(
+                "  " + " ".join(str(t) if t != 0 else "_" for t in linha(i))
                 for i in range(3)
             )
-            lines += "\n---\n"
-        return lines
+            linhas += "\n---\n"
+        return linhas
 
-    with open(filepath, "w") as f:
-        f.write("=== FRONTIER ===\n")
-        f.write(fmt(frontier))
-        f.write("\n=== VISITED ===\n")
-        f.write(fmt(visited))
+    with open(caminho_arquivo, "w") as arquivo:
+        arquivo.write("=== FRONTEIRA ===\n")
+        arquivo.write(formatar(fronteira))
+        arquivo.write("\n=== VISITADOS ===\n")
+        arquivo.write(formatar(visitados))
