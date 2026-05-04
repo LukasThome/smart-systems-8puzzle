@@ -80,7 +80,3 @@ Estado inicial: `8 7 6 / 5 4 3 / 2 1 _`
 | A* Fora do Lugar  | Sim        | Sim   | Médio                |
 | A* Manhattan      | Sim        | Sim   | Mínimo entre admissíveis |
 
-**Conclusão:** A* Manhattan é a melhor variação admissível — encontra a solução ótima
-expandindo significativamente menos nós que as demais. No caso difícil-1, visita 997 nós
-contra 77.221 do Custo Uniforme (77x menos). A* Não Admissível é mais rápida em alguns
-casos, mas abre mão da garantia de otimalidade.
