@@ -1,13 +1,11 @@
 class Puzzle:
     OBJETIVO = (1, 2, 3, 4, 5, 6, 7, 8, 0)
 
-    # Movimentos possíveis: (delta_indice, nome, restricao_de_coluna)
-    # CIMA=-3, BAIXO=+3, ESQUERDA=-1 (col!=0), DIREITA=+1 (col!=2)
     _MOVIMENTOS = [
         (-3, "CIMA",      None),
         (+3, "BAIXO",     None),
-        (-1, "ESQUERDA",  lambda coluna: coluna != 0),
-        (+1, "DIREITA",   lambda coluna: coluna != 2),
+        (-1, "ESQUERDA",  lambda col: col != 0),
+        (+1, "DIREITA",   lambda col: col != 2),
     ]
 
     def __init__(self, tabuleiro):
@@ -31,9 +29,9 @@ class Puzzle:
     def vizinhos(self):
         resultado = []
         vazio = self.pos_vazio()
-        coluna = vazio % 3
+        col = vazio % 3
         for delta, _, restricao in self._MOVIMENTOS:
-            if restricao and not restricao(coluna):
+            if restricao and not restricao(col):
                 continue
             alvo = vazio + delta
             if not (0 <= alvo <= 8):
